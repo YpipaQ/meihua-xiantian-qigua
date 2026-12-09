@@ -1,6 +1,6 @@
 {
   "name": "meihua-xiantian-qigua",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "梅花易数·先天起卦法（以数起卦）——规则驱动 + 唯一成卦核；零依赖、免构建、离线可用；Windows/Linux/macOS 通用",
   "type": "module",
