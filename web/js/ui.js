@@ -116,6 +116,19 @@ function fillBranchSelect(sel) {
   }
 }
 
+// 年支下拉：只列地支与生肖，**不能复用时辰下拉**（时辰项带"11:00–12:59"区间，
+// 放在"年支"标签下会被误读成时柱；且值序与序号易混）。
+function fillYearBranchSelect(sel) {
+  sel.innerHTML = '';
+  for (const [name, v] of BRANCH) {
+    const z = zhiByIndex(v);
+    const o = document.createElement('option');
+    o.value = String(v);
+    o.textContent = `${z.zhi}${z.animal}`;
+    sel.appendChild(o);
+  }
+}
+
 function fillRange(sel, n, from = 1) {
   sel.innerHTML = '';
   for (let i = from; i <= n; i += 1) {
@@ -279,7 +292,7 @@ function updateLunarReadout() {
   const hb = Number($('lun-branch').value);
   const hbZ = hb ? zhiByIndex(hb) : null;
   box.textContent =
-    `农历 ${m ? m + ' 月' : '?'}${d ? d + ' 日' : ''} · ` +
+    `农历 ${m ? m + ' 月' : '?'}${d ? ' ' + d + ' 日' : ''} · ` +
     (ybZ ? `年支 ${ybZ.zhi}${ybZ.animal}（序 ${ybZ.index}）` : '年支未选') +
     (hbZ ? ` · 时辰 ${zhiLabel(hbZ)}` : '');
 }
@@ -378,9 +391,11 @@ function renderCoinConfigNote() {
   if (!coinConfigData) return;
   const c = coinConfigData;
   const other = c.yangFace === '字' ? '背' : '字';
-  $('coin-config-note').textContent =
-    `铜钱面约定（上层配置 data/coin-config.json）：默认“${c.yangFace}为阳”——${c.yangFace}（${c.sides[c.yangFace]}）计阳、${other}（${c.sides[other]}）计阴；` +
-    `三枚阳面数 3/2/1/0 → 老阳○（动）/ 少阳—（静）/ 少阴- -（静）/ 老阴×（动）。`;
+  // 说人话：先给结论（怎么算），再给依据。原来一句到底、还带内部文件名，很难读。
+  $('coin-config-note').innerHTML =
+    `<b>${c.yangFace}为阳</b>：${c.yangFace}面（${c.sides[c.yangFace]}）记阳，${other}面（${c.sides[other]}）记阴。` +
+    `<br />三枚铜钱投出 <b>3 阳</b> → 老阳 ○（动爻）｜<b>2 阳</b> → 少阳 —（静）｜` +
+    `<b>1 阳</b> → 少阴 - -（静）｜<b>0 阳</b> → 老阴 ×（动爻）。`;
 }
 
 function renderCoinSlots() {
@@ -433,11 +448,37 @@ function coinReset() {
   $('result-body').innerHTML = '<div class="placeholder">摇齐六爻后自动排盘。</div>';
 }
 
+// 把「当前时刻」的农历日期与时辰填入农历直填区（切换模式/点「当前」时调用）。
+// 只填农历侧，不触发起卦；闰月按当月月数计（与农历模式的取数口径一致）。
+function syncLunarToNow() {
+  const n = new Date();
+  let r = null;
+  try {
+    r = solarClockToCast(n.getFullYear(), n.getMonth() + 1, n.getDate(), n.getHours(), n.getMinutes());
+  } catch {
+    return;
+  }
+  if (!r) return;
+  const yb = Number(r.gzYearBranchIndex) || 0;
+  $('lun-year').value = String(r.lunarYear);
+  if (yb) $('lun-year-branch').value = String(yb);
+  $('lun-month').value = String(Math.min(12, Math.max(1, r.lunarMonth)));
+  $('lun-day').value = String(Math.min(30, Math.max(1, r.lunarDay)));
+  $('lun-branch').value = String(r.hourBranch.index);
+  updateLunarReadout();
+  // 在读数下标出对应的公历时刻，避免用户误以为农历是凭空的
+  const box = $('lun-readout');
+  if (box) {
+    const leap = r.isLeap ? '（闰月）' : '';
+    box.textContent += ` ｜ 对应公历 ${r.solarYear}-${String(r.solarMonth).padStart(2, '0')}-${String(r.solarDay).padStart(2, '0')} ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}${leap}`;
+  }
+}
+
 // ---------- 初始化 ----------
 function init() {
   fillBranchSelect($('sol-branch'));
   fillBranchSelect($('lun-branch'));
-  fillBranchSelect($('lun-year-branch'));
+  fillYearBranchSelect($('lun-year-branch'));
   fillBranchSelect($('num-hour'));
   fillRange($('lun-month'), 12);
   fillRange($('lun-day'), 30);
@@ -450,6 +491,8 @@ function init() {
   $('lun-month').value = '1';
   $('lun-day').value = '1';
   $('lun-branch').value = String(branchFromClock(now.getHours(), now.getMinutes()).index);
+  // 农历侧初始也跟随当前时刻（原先写死 1 月 1 日，切过去看到的是"腊月？"之类无关数据）
+  syncLunarToNow();
 
   // Tab 切换（时间 / 数字 / 铜钱）
   const PANELS = { time: 'panel-time', numbers: 'panel-numbers', coin: 'panel-coin' };
@@ -472,7 +515,7 @@ function init() {
       $('time-lunar').classList.toggle('hidden', calMode !== 'lunar');
       $('conv-note').textContent = '';
       if (calMode === 'solar') updateSolarReadout();
-      else updateLunarReadout();
+      else syncLunarToNow();
     });
   }
   // 时间类型（24h / 时辰）
@@ -505,9 +548,17 @@ function init() {
   // 今天
   $('btn-today').addEventListener('click', () => {
     $('sol-date').value = todayValue();
+    // 「今天」应回到当前时刻，而不是保留之前的旧时间
+    const n = new Date();
+    $('sol-clock').value = `${pad2(n.getHours())}:${pad2(n.getMinutes())}`;
+    $('sol-branch').value = String(branchFromClock(n.getHours(), n.getMinutes()).index);
     $('conv-note').textContent = '';
     updateSolarReadout();
   });
+
+  // 农历模式：一键取当前农历时间
+  const lunarNowBtn = $('btn-lunar-now');
+  if (lunarNowBtn) lunarNowBtn.addEventListener('click', () => { $('conv-note').textContent = ''; syncLunarToNow(); });
 
   // 数字个数加减 + 批量粘贴拆分
   $('btn-add-number').addEventListener('click', () => setNumberCount(numberInputs.length + 1));

@@ -67,6 +67,9 @@
           <label>农历日<select id="lun-day"></select></label>
           <label>时辰<select id="lun-branch"></select></label>
         </div>
+        <div class="row">
+          <button type="button" id="btn-lunar-now" class="inline-btn">取当前农历时间</button>
+        </div>
         <div class="hint">闰月说明：本盘按「当月月数」取数（闰月不另计一个月份序），故无需勾选闰月；如需精确处理，请改用「公历＋24 小时制」自动换算。</div>
         <div id="lun-readout" class="readout"></div>
         <div class="hint">提示：农历模式按所选时辰的支序计。若涉及 23:00 后的晚子时（跨日），建议改用「公历＋24 小时制」精确换算。</div>
@@ -80,7 +83,7 @@
     <section id="panel-numbers" class="panel hidden">
       <h2>数字起卦（输入 1 个及以上数字，按个数自动选规则）</h2>
       <div class="fields">
-        <label class="grow">批量粘贴（支持 <code>12,33</code> / <code>12 33</code> / 换行分隔，自动拆成多个输入框）
+        <label class="grow"><span class="field-label">批量粘贴<span class="sub">（支持 <code>12,33</code> / <code>12 33</code> / 换行分隔，自动拆成多个输入框）</span></span>
           <textarea id="number-paste" rows="2" placeholder="在此粘贴或输入，如：12,33"></textarea>
         </label>
       </div>

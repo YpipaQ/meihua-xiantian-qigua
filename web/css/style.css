@@ -175,6 +175,8 @@ hr { border: none; border-top: 1px solid var(--line-2); margin: var(--s5) 0; }
   color: var(--ink);
   white-space: pre-wrap;
 }
+/* 空读数不占位：原先内容是空串时，左边框与浅底仍会画出来，看起来像一条坏掉的竖线 */
+.readout:empty { display: none; }
 
 /* 断语/导语（Phase B） */
 .reading {
@@ -404,3 +406,29 @@ details.xj-fold .xj-body { margin-top: 6px; }
 /* 来源说明横幅（详解区顶部） */
 .xj-src-note { font-size: 12px; color: var(--muted); line-height: 1.65; margin: 4px 0 8px; padding: 6px 10px; background: #f7f8fa; border-radius: 6px; }
 .xj-src-note b { color: var(--ink-2); }
+
+/* 行内小按钮（如农历「取当前」）：与输入框同排，不单独占一行 */
+.inline-btn {
+  align-self: flex-start;
+  padding: 7px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.inline-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* 字段标签里的说明文字：必须在同一行内排版。
+   原先把 <code> 直接放进 label（flex-column 容器），
+   每个 code 都被当成 flex 子项拉成整行灰块，说明文字被拆成 4 行。 */
+.fields .field-label { display: block; line-height: 1.5; }
+.fields .field-label .sub { color: var(--muted); }
+.fields .field-label .sub code {
+  display: inline;
+  padding: 0 3px;
+  background: #f0f2f5;
+  border-radius: 3px;
+}
